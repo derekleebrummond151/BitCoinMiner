@@ -49,5 +49,59 @@ function initializeNavigation() {
   });
 }
 
+function initializeAppInstall() {
+  const installButton = document.querySelector("#installButton");
+  const installDialog = document.querySelector("#installDialog");
+  const installClose = document.querySelector("#installClose");
+  const installInstructions = document.querySelector("#installInstructions");
+  let deferredPrompt;
+  const isInstalled =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone === true;
+
+  if (isInstalled) installButton.hidden = true;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    installButton.hidden = true;
+    installDialog.close();
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === "accepted") installButton.hidden = true;
+      return;
+    }
+
+    installInstructions.textContent =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent)
+        ? "In Safari, tap the Share button, then choose Add to Home Screen."
+        : "Open your browser menu and choose Install app or Add to Home Screen.";
+    installDialog.showModal();
+  });
+
+  installClose.addEventListener("click", () => installDialog.close());
+  installDialog.addEventListener("click", (event) => {
+    if (event.target === installDialog) installDialog.close();
+  });
+}
+
 initializeNavigation();
+initializeAppInstall();
 loadMarketData();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.info("Service worker registration unavailable:", error);
+    });
+  });
+}

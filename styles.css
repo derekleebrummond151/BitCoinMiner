@@ -19,10 +19,13 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
 }
 
 button, a { font: inherit; }
@@ -170,6 +173,44 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .icon-button { width: 38px; height: 38px; border-radius: 50%; }
 .icon-button svg { width: 17px; }
 .menu-button { display: none; }
+
+.install-button {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #4b3a1c;
+  border-radius: 8px;
+  background: rgba(255, 173, 32, .08);
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.install-button[hidden] { display: none; }
+.install-button svg { width: 16px; height: 16px; }
+.install-button:hover { background: rgba(255, 173, 32, .15); }
+
+.install-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid #30343d;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+}
+
+.install-dialog::backdrop { background: rgba(0, 0, 0, .68); }
+.install-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; }
+.install-dialog h2 { margin: 0; font-size: 18px; }
+.install-dialog > p { margin: 18px 0 12px; color: #c0c4cc; font-size: 13px; line-height: 1.55; }
+.install-dialog ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.install-dialog strong { color: var(--text); }
+.install-close { flex: 0 0 auto; }
 
 .summary-grid {
   display: grid;
@@ -320,10 +361,20 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 @media (max-width: 760px) {
   :root { --sidebar-width: 0px; }
   .sidebar { display: none; }
-  .main-content { width: 100%; margin-left: 0; padding: 18px 16px 88px; }
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      calc(88px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
   .topbar { height: 58px; align-items: flex-start; }
   .topbar h1 { font-size: 20px; }
   .topbar-actions .network-status { display: none; }
+  .topbar-actions { gap: 8px; }
+  .install-button { min-height: 38px; padding: 0 9px; font-size: 10px; }
   .menu-button { display: grid; width: 38px; height: 38px; border-radius: 8px; margin-right: 10px; }
   .menu-button svg { width: 18px; }
   .topbar > div:nth-child(2) { margin-right: auto; }
@@ -346,7 +397,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 
   .mobile-nav {
     position: fixed;
-    inset: auto 12px 12px;
+    inset: auto 12px max(12px, env(safe-area-inset-bottom));
     z-index: 30;
     height: 58px;
     display: grid;
@@ -363,6 +414,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 }
 
 @media (max-width: 430px) {
+  .topbar h1 { font-size: 18px; }
+  .install-button span { display: none; }
+  .install-button { width: 38px; padding: 0; }
   .summary-grid { grid-template-columns: 1fr; }
   .primary-card { grid-column: auto; }
   .stat-card { min-height: 210px; }

@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Hashline Mining Dashboard",
+  "short_name": "Hashline",
+  "description": "Bitcoin mining and portfolio dashboard",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b0f",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "./assets/hashline-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/hashline-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/hashline-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
