@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,7 +124,7 @@ private fun HashlineApp() {
     ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxSize
+                .fillMaxSize()
                 .padding(padding)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
@@ -183,7 +184,10 @@ private fun Header() {
 }
 
 @Composable
-private fun PanelCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun PanelCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
