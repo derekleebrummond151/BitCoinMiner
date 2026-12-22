@@ -1,0 +1,96 @@
+name: ChatGPT Repository Assistant
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  respond:
+    if: startsWith(github.event.comment.body, '/chatgpt')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Ask ChatGPT
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import urllib.request
+
+          if not os.environ["OPENAI_API_KEY"]:
+              raise RuntimeError("OPENAI_API_KEY secret is not configured")
+
+          prompt = os.environ["COMMENT_BODY"].strip()
+          prompt = prompt.removeprefix("/chatgpt").strip()
+          if not prompt:
+              prompt = "How can you help with this repository?"
+
+          issue_title = os.environ["ISSUE_TITLE"] or "Untitled"
+          issue_body = os.environ["ISSUE_BODY"] or "(No issue description)"
+
+          payload = {
+              "model": os.environ["OPENAI_MODEL"],
+              "messages": [
+                  {
+                      "role": "system",
+                      "content": (
+                          "You are Hashline's repository assistant. The repository is a "
+                          "Bitcoin mining and wallet dashboard with a web PWA and an "
+                          "Android app. Answer concisely, accurately, and with actionable "
+                          "GitHub-oriented guidance."
+                      ),
+                  },
+                  {
+                      "role": "user",
+                      "content": (
+                          f"Issue or pull request #{os.environ['ISSUE_NUMBER']}: {issue_title}\n\n"
+                          f"Description:\n{issue_body}\n\n"
+                          f"Comment request:\n{prompt}"
+                      ),
+                  },
+              ],
+          }
+
+          request = urllib.request.Request(
+              "https://api.openai.com/v1/chat/completions",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+
+          with urllib.request.urlopen(request, timeout=60) as response:
+              result = json.load(response)
+
+          answer = result["choices"][0]["message"]["content"].strip()
+          subprocess.run(
+              [
+                  "gh",
+                  "issue",
+                  "comment",
+                  os.environ["ISSUE_NUMBER"],
+                  "--body",
+                  f"### ChatGPT\n\n{answer}",
+              ],
+              check=True,
+          )
+          PY

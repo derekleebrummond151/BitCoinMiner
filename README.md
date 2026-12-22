@@ -8,10 +8,11 @@ wallet balance, estimated earnings, and live BTC market data.
 From the repository root:
 
 ```bash
-python3 -m http.server 4173
+npm start
 ```
 
-Open `http://localhost:4173`.
+Open `http://localhost:4173`. Set `OPENAI_API_KEY` in the server environment to
+enable ChatGPT. Optionally set `OPENAI_MODEL` (default: `gpt-4o-mini`).
 
 The dashboard loads live Bitcoin price data from CoinGecko and falls back to sample
 values if the API is unavailable. Mining hashrates and wallet balances are simulated
@@ -38,3 +39,10 @@ cd android
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub
 Actions also builds it on pushes and uploads it as the `hashline-debug-apk` artifact.
+
+## ChatGPT in GitHub
+
+Add an `OPENAI_API_KEY` repository secret. Optionally set the `OPENAI_MODEL`
+repository variable (default: `gpt-4o-mini`). Then comment on an issue or pull
+request with `/chatgpt` followed by a request. The GitHub Actions assistant replies
+as a new comment.

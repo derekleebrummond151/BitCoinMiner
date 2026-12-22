@@ -94,8 +94,79 @@ function initializeAppInstall() {
   });
 }
 
+function initializeChat() {
+  const chatButton = document.querySelector("#chatNavButton");
+  const chatMobileButton = document.querySelector("#chatMobileButton");
+  const chatDialog = document.querySelector("#chatDialog");
+  const chatClose = document.querySelector("#chatClose");
+  const chatForm = document.querySelector("#chatForm");
+  const chatInput = document.querySelector("#chatInput");
+  const chatMessages = document.querySelector("#chatMessages");
+  const conversation = [];
+
+  chatButton.addEventListener("click", () => chatDialog.showModal());
+  chatMobileButton.addEventListener("click", () => chatDialog.showModal());
+  chatClose.addEventListener("click", () => chatDialog.close());
+  chatDialog.addEventListener("click", (event) => {
+    if (event.target === chatDialog) chatDialog.close();
+  });
+
+  chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      chatForm.requestSubmit();
+    }
+  });
+
+  chatForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const content = chatInput.value.trim();
+    if (!content) return;
+
+    chatInput.value = "";
+    chatInput.disabled = true;
+    chatForm.querySelector(".chat-send").disabled = true;
+
+    conversation.push({ role: "user", content });
+    const userMessage = document.createElement("div");
+    userMessage.className = "chat-message user";
+    userMessage.textContent = content;
+    chatMessages.append(userMessage);
+
+    const assistantMessage = document.createElement("div");
+    assistantMessage.className = "chat-message assistant";
+    assistantMessage.textContent = "Thinking...";
+    chatMessages.append(assistantMessage);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: conversation }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Chat request failed");
+      assistantMessage.textContent = payload.message;
+      conversation.push({ role: "assistant", content: payload.message });
+    } catch (error) {
+      assistantMessage.textContent =
+        error.message === "Failed to fetch"
+          ? "Chat service is unavailable. Start the server with OPENAI_API_KEY configured."
+          : error.message;
+      conversation.pop();
+    } finally {
+      chatInput.disabled = false;
+      chatForm.querySelector(".chat-send").disabled = false;
+      chatInput.focus();
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+  });
+}
+
 initializeNavigation();
 initializeAppInstall();
+initializeChat();
 loadMarketData();
 
 if ("serviceWorker" in navigator) {

@@ -24,12 +24,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -39,12 +43,17 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +74,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import org.json.JSONArray
 
 private val Background = Color(0xFF090B0F)
 private val Panel = Color(0xFF11141A)
@@ -122,32 +134,42 @@ private fun HashlineApp() {
             MobileNavigation(selectedTab) { selectedTab = it }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Header()
-            Spacer(Modifier.height(16.dp))
-            CurrentHashrateCard()
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        if (selectedTab == 4) {
+            ChatScreen(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .statusBarsPadding()
+                    .padding(16.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                BalanceCard(
-                    fiat = market.price * 0.28451,
-                    modifier = Modifier.weight(1f),
-                )
-                EarningsCard(modifier = Modifier.weight(1f))
+                Header()
+                Spacer(Modifier.height(16.dp))
+                CurrentHashrateCard()
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BalanceCard(
+                        fiat = market.price * 0.28451,
+                        modifier = Modifier.weight(1f),
+                    )
+                    EarningsCard(modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                MinerCard()
+                Spacer(Modifier.height(10.dp))
+                MarketCard(market)
             }
-            Spacer(Modifier.height(10.dp))
-            MinerCard()
-            Spacer(Modifier.height(10.dp))
-            MarketCard(market)
         }
     }
 }
@@ -451,6 +473,7 @@ private fun MobileNavigation(selectedTab: Int, onSelected: (Int) -> Unit) {
         NavItem("Miners", Icons.Rounded.Dns),
         NavItem("Wallet", Icons.Rounded.AccountBalanceWallet),
         NavItem("Analytics", Icons.Rounded.Analytics),
+        NavItem("ChatGPT", Icons.Rounded.Send),
     )
 
     NavigationBar(
@@ -474,6 +497,168 @@ private fun MobileNavigation(selectedTab: Int, onSelected: (Int) -> Unit) {
         }
     }
 }
+
+private data class ChatMessage(val role: String, val content: String)
+
+@Composable
+private fun ChatScreen(modifier: Modifier = Modifier) {
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "assistant",
+                "Ask me about hashrate, miners, wallet totals, or BTC market movements.",
+            ),
+        )
+    }
+    var input by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+    }
+
+    Column(modifier = modifier) {
+        Text(
+            text = "ChatGPT",
+            color = Color(0xFFF4F5F7),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = "HASHLINE ASSISTANT",
+            color = Muted,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 9.sp,
+        )
+        Spacer(Modifier.height(12.dp))
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(messages) { message ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    if (message.role == "user") Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .width(280.dp)
+                            .background(
+                                if (message.role == "user") Orange else Panel,
+                                RoundedCornerShape(12.dp),
+                            )
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            text = message.content,
+                            color =
+                                if (message.role == "user") Background
+                                else Color(0xFFF4F5F7),
+                            fontSize = 13.sp,
+                        )
+                    }
+                    if (message.role == "assistant") Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.weight(1f),
+                enabled = !sending,
+                maxLines = 4,
+                placeholder = { Text("Ask ChatGPT...", color = Muted) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Panel,
+                    unfocusedContainerColor = Panel,
+                    focusedTextColor = Color(0xFFF4F5F7),
+                    unfocusedTextColor = Color(0xFFF4F5F7),
+                    focusedIndicatorColor = Orange,
+                    unfocusedIndicatorColor = PanelLine,
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    val content = input.trim()
+                    if (content.isEmpty() || sending) return@Button
+                    input = ""
+                    sending = true
+                    messages += ChatMessage("user", content)
+                    scope.launch {
+                        val response = sendChatMessage(messages)
+                        messages += ChatMessage(
+                            "assistant",
+                            response ?: "Chat service unavailable.",
+                        )
+                        sending = false
+                    }
+                },
+                enabled = !sending && input.trim().isNotEmpty(),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = Orange,
+                    contentColor = Background,
+                ),
+            ) {
+                Icon(Icons.Rounded.Send, contentDescription = "Send")
+            }
+        }
+    }
+}
+
+private suspend fun sendChatMessage(messages: List<ChatMessage>): String? =
+    withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+            val messageArray = JSONArray()
+            messages.filter { it.role != "assistant" || it.content.isNotBlank() }.forEach { message ->
+                val item = JSONObject()
+                item.put("role", message.role)
+                item.put("content", message.content)
+                messageArray.put(item)
+            }
+            payload.put("messages", messageArray)
+
+            val connection = URL(
+                "${BuildConfig.CHAT_API_BASE_URL.trimEnd('/')}/api/chat",
+            ).openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 10000
+                connection.readTimeout = 60000
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.doOutput = true
+                connection.outputStream.use {
+                    it.write(payload.toString().toByteArray(Charsets.UTF_8))
+                }
+
+                val responseCode = connection.responseCode
+                val stream =
+                    if (responseCode in 200..299) connection.inputStream
+                    else connection.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                val json = JSONObject(body)
+                if (responseCode in 200..299) json.optString("message").ifBlank { null }
+                else json.optString("error", "Chat request failed.")
+            } finally {
+                connection.disconnect()
+            }
+        } catch (error: IOException) {
+            "Chat service unavailable. Check the server and API URL."
+        } catch (error: JSONException) {
+            "The chat server returned an invalid response."
+        }
+    }
 
 private suspend fun fetchMarketData(): MarketData? = withContext(Dispatchers.IO) {
     try {

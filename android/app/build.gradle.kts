@@ -17,17 +17,22 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "CHAT_API_BASE_URL", "\"http://10.0.2.2:4173\"")
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            buildConfigField("String", "CHAT_API_BASE_URL", "\"https://replace-with-your-chat-api.example\"")
         }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
