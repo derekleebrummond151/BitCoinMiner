@@ -1,0 +1,5 @@
+{
+  "appId": "com.derekleebrummond.bitcoinminer",
+  "appName": "BitcoinMiner",
+  "webDir": "dist"
+}
